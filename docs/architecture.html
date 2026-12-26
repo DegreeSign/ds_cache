@@ -496,10 +496,10 @@ const e = (from, to, kind) => EDGES.push({ from, to, kind });
 const step = (ids, text) => ({ ids, text });
 
 f(`host`, `host`, `host app`, `host app`, 0, true);
-f(`entry`, `entry`, `index.ts`, `src/index.ts`, 21);
+f(`entry`, `entry`, `index.ts`, `src/index.ts`, 22);
 f(`cache`, `cache`, `cache.ts`, `src/code/cache.ts`, 47);
-f(`disk`, `store`, `disk.ts`, `src/code/disk.ts`, 79);
-f(`compress`, `compress`, `compress.ts`, `src/code/compress.ts`, 73);
+f(`disk`, `store`, `disk.ts`, `src/code/disk.ts`, 129);
+f(`compress`, `compress`, `compress.ts`, `src/code/compress.ts`, 83);
 f(`dir`, `folders`, `dir.ts`, `src/code/dir.ts`, 79);
 f(`utils`, `support`, `utils.ts`, `src/code/utils.ts`, 53);
 f(`webpack`, `build`, `webpack.config.ts`, `webpack.config.ts`, 71);
@@ -509,7 +509,7 @@ n(`host`, `app`, 0, `Node.js caller`,
     `app code · absolute paths`,
     `The host process that imports the SDK and owns the folders it writes into.`);
 n(`entry`, `public`, 6, `public exports`,
-    `wrt · red · safeFolder · saveCache`,
+    `cacheConfig · getCacheConfig · wrtA · wrt · red · safeFolder · saveCache`,
     `The only surface that leaves the package: file, folder and cache helpers.`);
 n(`cache`, `getCacheDir`, 7, `getCacheDir`,
     `() => string`,
@@ -523,24 +523,36 @@ n(`cache`, `saveCache`, 15, `saveCache`,
 n(`cache`, `readCache`, 30, `readCache`,
     `<T>(key: string) => T | undefined`,
     `Serve memory first and refill it from the JSON file on a cold key.`);
-n(`disk`, `wrt`, 13, `wrt`,
+n(`disk`, `cacheConfig`, 20, `cacheConfig`,
+    `({ writeAtomic }?: { writeAtomic?: boolean }) => boolean`,
+    `Set the global writeAtomic flag and return the active value; defaults to atomic writes.`);
+n(`disk`, `getCacheConfig`, 29, `getCacheConfig`,
+    `() => boolean`,
+    `Return whether JSON helpers should use atomic writes.`);
+n(`disk`, `temporaryFileExtension`, 31, `temporaryFileExtension`,
+    `'tmp'`,
+    `Suffix shared by atomic temporary files.`);
+n(`disk`, `wrtA`, 33, `wrtA`,
+    `(fileName: string, inputData: string | Buffer) => boolean`,
+    `Write the payload to a same-folder temporary file, then rename it over the target.`);
+n(`disk`, `wrt`, 53, `wrt`,
     `(fileName: string, inputData: string) => boolean`,
     `Write one UTF-8 string with node:fs and report success as a boolean.`);
-n(`disk`, `wrtJ`, 28, `wrtJ`,
+n(`disk`, `wrtJ`, 68, `wrtJ`,
     `<T>(fileName: string, inputData: T) => boolean`,
-    `Serialise the value to JSON, then hand the string to wrt.`);
-n(`disk`, `red`, 46, `red`,
+    `Serialise the value to JSON, then write atomically through wrtA by default, or directly when disabled.`);
+n(`disk`, `red`, 93, `red`,
     `(fileName: string, disableLog?: boolean) => string | undefined`,
     `Read one UTF-8 file, or return undefined and log the failure.`);
-n(`disk`, `redJ`, 59, `redJ`,
+n(`disk`, `redJ`, 106, `redJ`,
     `<T>(fileName: string, disableLog?: boolean) => T | undefined`,
     `Read through red and parse the text as JSON when it is present.`);
 n(`compress`, `redJCompressed`, 7, `redJCompressed`,
     `<T>({ fileName, disableLog }) => T | undefined`,
     `Gunzip the file, decode and parse it, with an optional quiet mode.`);
-n(`compress`, `wrtJCompressed`, 41, `wrtJCompressed`,
+n(`compress`, `wrtJCompressed`, 42, `wrtJCompressed`,
     `<T>({ fileName, inputData }) => boolean`,
-    `Serialise the value, gzip it and write the compressed bytes to disk.`);
+    `Serialise the value, gzip it and write the compressed bytes atomically by default, or directly when disabled.`);
 n(`dir`, `safeFolder`, 18, `safeFolder`,
     `(targetFolder: string) => boolean`,
     `Create the folder recursively when missing, so writes never race a path.`);
@@ -577,6 +589,9 @@ n(`pkg`, `scripts`, 8, `scripts`,
 
 e(`host.app`, `entry.public`, `call`);
 e(`entry.public`, `cache.saveCache`, `type`);
+e(`entry.public`, `disk.cacheConfig`, `type`);
+e(`entry.public`, `disk.getCacheConfig`, `type`);
+e(`entry.public`, `disk.wrtA`, `type`);
 e(`entry.public`, `disk.wrt`, `type`);
 e(`entry.public`, `compress.wrtJCompressed`, `type`);
 e(`entry.public`, `dir.safeFolder`, `type`);
@@ -586,10 +601,14 @@ e(`cache.saveCache`, `disk.wrtJ`, `call`);
 e(`cache.readCache`, `disk.redJ`, `call`);
 e(`disk.wrtJ`, `utils.getStrJSON`, `call`);
 e(`disk.wrtJ`, `disk.wrt`, `call`);
+e(`disk.wrtJ`, `disk.wrtA`, `call`);
+e(`disk.wrtA`, `utils.logErr`, `call`);
 e(`disk.wrt`, `utils.logErr`, `call`);
 e(`disk.red`, `utils.logErr`, `call`);
 e(`disk.redJ`, `disk.red`, `call`);
 e(`disk.redJ`, `utils.logErr`, `call`);
+e(`compress.wrtJCompressed`, `disk.getCacheConfig`, `call`);
+e(`compress.wrtJCompressed`, `disk.wrtA`, `call`);
 e(`compress.wrtJCompressed`, `utils.getStrJSON`, `call`);
 e(`compress.wrtJCompressed`, `utils.logErr`, `call`);
 e(`compress.redJCompressed`, `utils.logErr`, `call`);
@@ -601,9 +620,10 @@ e(`utils.logErr`, `utils.logDate`, `call`);
 e(`webpack.exports`, `entry.public`, `build`);
 e(`pkg.scripts`, `webpack.exports`, `build`);
 e(`webpack.config`, `utils.utf8`, `type`);
+e(`disk.wrtA`, `utils.utf8`, `type`);
+e(`disk.wrtA`, `disk.temporaryFileExtension`, `type`);
 e(`disk.wrt`, `utils.utf8`, `type`);
 e(`disk.red`, `utils.utf8`, `type`);
-e(`compress.wrtJCompressed`, `utils.utf8`, `type`);
 e(`compress.redJCompressed`, `utils.utf8`, `type`);
 
 FLOWS.main = {
@@ -613,8 +633,8 @@ FLOWS.main = {
             ` The host imports a helper and passes an absolute path or a cache key.`),
         step([`cache.saveCache`, `dir.safeFolder`],
             ` Store the value in memory and create the key's folder when it has one.`),
-        step([`disk.wrtJ`, `utils.getStrJSON`, `disk.wrt`],
-            ` Serialise the value and write the JSON file under the cache root.`),
+        step([`disk.wrtJ`, `utils.getStrJSON`, `disk.wrtA`],
+            ` Serialise the value and write it directly, or atomically replace the JSON file when enabled.`),
         step([`cache.readCache`],
             ` A later call answers from memory without touching the disk.`),
         step([`disk.redJ`, `disk.red`],

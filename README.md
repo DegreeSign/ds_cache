@@ -83,15 +83,15 @@ Load the published bundle directly from a CDN (Node.js/Deno runtime — the SDK 
 <script type="module">
   import {
     wrtJ, redJ, saveCache, readCache
-  } from 'https://esm.sh/@degreesign/cache@1.0.2';
+  } from 'https://esm.sh/@degreesign/cache@1.1.0';
 </script>
 ```
 
 Or resolve a version-pinned file URL with unpkg / jsDelivr:
 
 ```text
-https://unpkg.com/@degreesign/cache@1.0.2/dist/node/degreesign.node.min.js
-https://cdn.jsdelivr.net/npm/@degreesign/cache@1.0.2/dist/node/degreesign.node.min.js
+https://unpkg.com/@degreesign/cache@1.1.0/dist/node/degreesign.node.min.js
+https://cdn.jsdelivr.net/npm/@degreesign/cache@1.1.0/dist/node/degreesign.node.min.js
 ```
 
 ## Quick Start
@@ -102,6 +102,9 @@ import {
   delFolder,
   fileStats,
   delFile,
+  cacheConfig,
+  getCacheConfig,
+  wrtA,
   wrt,
   wrtJ,
   wrtJCompressed,
@@ -125,6 +128,14 @@ fileStats('/absolute/path/to/target/file.txt'); // fs.Stats | undefined
 
 // Delete File
 delFile('/absolute/path/to/target/file.txt'); // true if deleted
+
+// Disable atomic writes for JSON helpers (default: true)
+cacheConfig({ writeAtomic: false }); // false
+cacheConfig({ writeAtomic: true }); // true
+getCacheConfig(); // true
+
+// Atomically write a file
+wrtA('/absolute/path/to/file.txt', 'Hello, world!'); // true
 
 // Write to a file
 wrt('/absolute/path/to/file.txt', 'Hello, world!'); // true
@@ -161,13 +172,21 @@ readCache<{ id: number; name: string }>('users/1'); // { id: 1, name: 'Ada' } | 
 
 All exports are available from the package root and from the built `dist/` declarations.
 
+### Configuration
+
+| Function | Signature | Returns | Description |
+| --- | --- | --- | --- |
+| `cacheConfig` | `({ writeAtomic }?: { writeAtomic?: boolean }) => boolean` | `boolean` | Sets write behavior and returns the active value. Defaults to `true`; when `writeAtomic` is `true`, `wrtJ` and `wrtJCompressed` use `wrtA`. |
+| `getCacheConfig` | `() => boolean` | `boolean` | Returns the current `writeAtomic` value. |
+
 ### File Writes
 
 | Function | Signature | Returns | Description |
 | --- | --- | --- | --- |
-| `wrt` | `(fileName: string, inputData: string) => boolean` | `boolean` | Writes a UTF-8 string to a file. Returns `true` on success. |
-| `wrtJ` | `<T>(fileName: string, inputData: T) => boolean` | `boolean` | Serializes `inputData` to JSON and writes it to a file. |
-| `wrtJCompressed` | `<T>({ fileName, inputData }: { fileName: string; inputData: T }) => boolean` | `boolean` | JSON-serializes then gzip-compresses data before writing. |
+| `wrtA` | `(fileName: string, inputData: string \| Buffer) => boolean` | `boolean` | Writes via a same-directory temporary file and atomic rename. Returns `true` on success. |
+| `wrt` | `(fileName: string, inputData: string) => boolean` | `boolean` | Writes a UTF-8 string directly to a file. Returns `true` on success. |
+| `wrtJ` | `<T>(fileName: string, inputData: T) => boolean` | `boolean` | Serializes `inputData` to JSON and writes it atomically by default, or directly when `cacheConfig({ writeAtomic: false })` is set. |
+| `wrtJCompressed` | `<T>({ fileName, inputData }: { fileName: string; inputData: T }) => boolean` | `boolean` | JSON-serializes then gzip-compresses data before writing it atomically by default, or directly when `cacheConfig({ writeAtomic: false })` is set. |
 
 ### File Reads
 

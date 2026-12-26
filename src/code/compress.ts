@@ -1,5 +1,6 @@
 import { gzipSync, gunzipSync } from 'node:zlib';
-import { writeFileSync, readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { getCacheConfig, wrtA } from './disk';
 import { getStrJSON, logErr, utf8 } from './utils';
 
 const
@@ -49,8 +50,17 @@ const
             const data = getStrJSON(inputData);
             if (data) {
                 const compressed: Buffer = gzipSync(data);
-                writeFileSync(fileName, compressed);
-                return true
+                if (!getCacheConfig()) {
+                    writeFileSync(fileName, compressed);
+                    return true
+                };
+                if (wrtA(fileName, compressed)) return true;
+                logErr({
+                    fileName,
+                    error: true,
+                    json: true,
+                    compressed: true,
+                });
             } else logErr({
                 fileName,
                 json: true,
