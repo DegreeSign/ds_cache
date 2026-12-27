@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <!--
+        Showcase page for @degreesign/cache.
+        Markup and metadata only; styles live in showcase.css and behaviour in showcase.js.
+    -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Local files and JSON cache for Node.js — @degreesign/cache</title>
+    <meta name="description" content="Zero-dependency Node.js SDK for synchronous text, JSON and gzip files, atomic writes and a live disk-backed cache. 17 exports, 6.4 KB minified.">
+    <meta name="theme-color" content="#f7f3ea">
+    <link rel="canonical" href="https://degreesign.github.io/ds_cache/">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <meta property="og:title" content="Local files and JSON cache for Node.js">
+    <meta property="og:description" content="Synchronous text, JSON and gzip I/O with atomic writes and a live disk-backed cache. Zero dependencies. Node.js 18+.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="@degreesign/cache">
+    <meta property="og:url" content="https://degreesign.github.io/ds_cache/">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Local files and JSON cache for Node.js">
+    <meta name="twitter:description" content="Synchronous text, JSON and gzip I/O with atomic writes and a live disk-backed cache. Zero dependencies. Node.js 18+.">
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {
+                    "@type": "Question",
+                    "name": "What does @degreesign/cache do?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "It reads and writes text, JSON and gzipped JSON on local disk, manages files and folders, and keeps a disk-backed in-memory cache. All 17 exports are synchronous: write, delete and folder helpers return a boolean, reads return the data or undefined, and failures are logged instead of thrown."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "Does it need a server or a database?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "No. It stores everything on local disk through Node.js file system calls. There is no server, daemon or database to run — the trade-off is that the live cache is process-local and has no cross-process invalidation."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "Which Node.js versions are supported?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Node.js 18 or newer. It uses node:fs, node:path and node:zlib and ships a single minified CommonJS bundle for Node.js; it does not run in a browser without a file system shim."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "How large is the package?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "6.4 KB minified Node bundle, zero runtime dependencies, one install with no native add-ons."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "How do atomic writes work?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "wrtA writes to a temp file in the same directory, preserves the existing file mode, then renames the temp file over the target. wrtJ and wrtJCompressed use wrtA by default; cacheConfig({ writeAtomic: false }) switches them to direct writes."
+                    }
+                },
+                {
+                    "@type": "Question",
+                    "name": "What happens when a file operation fails?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "Nothing throws. Functions log a timestamped error and return false or undefined. red, redJ and redJCompressed accept disableLog to silence read errors, and failed atomic writes remove their temp file."
+                    }
+                }
+            ]
+        }
+    </script>
+    <script>
+        document.documentElement.classList.add("js");
+    </script>
+    <link rel="stylesheet" href="./showcase.css">
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="hero" id="top">
+        <div class="shell hero-grid">
+            <div class="hero-copy">
+                <a class="brand hero-brand" href="#top" aria-label="@degreesign/cache home">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <ellipse cx="12" cy="5.5" rx="7" ry="2.8"></ellipse>
+                            <path d="M5 5.5v6c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8v-6"></path>
+                            <path d="M5 11.5v6c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8v-6"></path>
+                        </svg>
+                    </span>
+                    <span>@degreesign/cache</span>
+                </a>
+                <p class="eyebrow">
+                    <span class="dot" aria-hidden="true"></span>
+                    Zero-dependency Node.js file and JSON cache
+                </p>
+                <h1>
+                    Local file and JSON storage<br>
+                    <span class="grad">without the infrastructure.</span>
+                </h1>
+                <p class="lead">
+                    Read and write UTF-8, JSON and gzipped JSON synchronously with
+                    atomic replacement, guarded folders and a disk-backed in-memory
+                    cache. Zero runtime dependencies, one 6.4 KB bundle, and no
+                    server or database; failures are logged rather than thrown.
+                </p>
+                <div class="actions">
+                    <a class="button primary" href="#demo">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                            <path d="m7 9 3 3-3 3M13 15h4"></path>
+                        </svg>
+                        Try the live demo
+                    </a>
+                    <a class="button ghost" href="#install">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 3v11m0 0 4-4m-4 4-4-4"></path>
+                            <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+                        </svg>
+                        Install
+                    </a>
+                    <a class="button ghost" href="https://github.com/DegreeSign/ds_cache" target="_blank" rel="noreferrer">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"></path>
+                        </svg>
+                        GitHub
+                    </a>
+                </div>
+                <p class="hero-note">
+                    MIT License &middot; Node.js 18+ &middot; 0 runtime dependencies &middot; 6.4 KB minified Node bundle
+                </p>
+            </div>
+
+            <div class="console reveal" aria-label="Package preview">
+                <div class="console-top">
+                    <span class="lights" aria-hidden="true">
+                        <i></i><i></i><i></i>
+                    </span>
+                    <span class="console-title">@degreesign/cache / node</span>
+                    <span class="live">
+                        <i aria-hidden="true"></i>
+                        ready
+                    </span>
+                </div>
+                <div class="console-body">
+                    <p class="console-message user">
+                        wrtJ('/data/user.json', { id: 1, name: 'Ada' });
+                    </p>
+                    <p class="console-message bot">
+                        true &mdash; temp file written, mode preserved, renamed into place.
+                        <span class="caret" aria-hidden="true"></span>
+                    </p>
+                </div>
+                <div class="console-chips">
+                    <span>0 dependencies</span>
+                    <span>17 exports</span>
+                    <span>6.4 KB bundle</span>
+                    <span>Node 18+</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="shell stats reveal">
+            <div>
+                <strong>0</strong>
+                <span>runtime dependencies</span>
+            </div>
+            <div>
+                <strong>17</strong>
+                <span>public exports</span>
+            </div>
+            <div>
+                <strong>6.4 KB</strong>
+                <span>minified Node bundle</span>
+            </div>
+            <div>
+                <strong>18+</strong>
+                <span>Node.js runtime</span>
+            </div>
+        </div>
+    </header>
+
+    <main id="main">
+        <section class="section band" id="why">
+            <div class="shell">
+                <div class="section-head reveal">
+                    <p class="eyebrow">Why use it</p>
+                    <h2>Less infrastructure for local data.</h2>
+                    <p class="lead">
+                        Saving JSON locally should not require a client, a
+                        serialization layer and custom error handling. This
+                        package replaces that glue with three clear advantages.
+                    </p>
+                </div>
+                <div class="why-grid">
+                    <article class="why-item reveal">
+                        <span class="why-mark">01</span>
+                        <h3>Zero runtime dependencies.</h3>
+                        <p>One package. No transitive installs, no native add-ons and no additional runtime components to audit or update.</p>
+                    </article>
+                    <article class="why-item reveal">
+                        <span class="why-mark">02</span>
+                        <h3>No server or database.</h3>
+                        <p>Reads and writes go directly to local disk through node:fs. No Redis instance, database or network round trip to operate.</p>
+                    </article>
+                    <article class="why-item reveal">
+                        <span class="why-mark">03</span>
+                        <h3>Safe by default.</h3>
+                        <p>JSON writes are atomic by default, folder deletion is guarded, and failures are logged with a timestamp instead of crashing the caller.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="demo">
+            <div class="shell">
+                <div class="section-head reveal">
+                    <p class="eyebrow">Live demo</p>
+                    <h2>Test the public API in your browser.</h2>
+                    <p class="lead">
+                        The Node bundle loads on first run and executes against an
+                        in-memory filesystem. No real files are accessed, and Reset
+                        clears all sandbox state.
+                    </p>
+                </div>
+
+                <ol class="challenge reveal">
+                    <li><span>01</span> Write JSON with wrtJ and read it back with redJ.</li>
+                    <li><span>02</span> Store it in the live cache and read it from memory.</li>
+                    <li><span>03</span> Inspect fileStats, then clean up with delFile and delFolder.</li>
+                </ol>
+
+                <div class="demo-option reveal">
+                    <label for="demo-option">Value to store (JSON)</label>
+                    <textarea id="demo-option" rows="3" maxlength="280" spellcheck="false">{"id":1,"name":"Ada","role":"admin"}</textarea>
+                    <p>Parsed with JSON.parse before it reaches wrtJ and saveCache. Invalid or empty JSON stops the run before anything is written.</p>
+                </div>
+
+                <div class="demo-window reveal" id="demo-card">
+                    <div class="demo-bar">
+                        <span class="lights" aria-hidden="true">
+                            <i></i><i></i><i></i>
+                        </span>
+                        <span class="demo-bar-title">
+                            demo / <span id="demo-badge">nothing loaded</span>
+                        </span>
+                        <span class="live">
+                            <i aria-hidden="true"></i>
+                            local
+                        </span>
+                    </div>
+                    <div class="demo-body">
+                        <div class="thread" id="demo-thread" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Demo output">
+                            <p class="thread-empty" id="demo-empty">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                                    <path d="m7 9 3 3-3 3M13 15h4"></path>
+                                </svg>
+                                Run the demo to load the Node bundle and call wrtJ, redJ, saveCache and readCache against a throwaway filesystem.
+                            </p>
+                        </div>
+                        <aside class="demo-rail" aria-label="Session details">
+                            <p class="rail-label">Session</p>
+                            <div class="rail-row">
+                                <span>Runtime</span>
+                                <strong id="demo-runtime">auto</strong>
+                            </div>
+                            <div class="rail-row">
+                                <span>Mode</span>
+                                <strong id="demo-mode">auto</strong>
+                            </div>
+                            <div class="rail-row">
+                                <span>Cost</span>
+                                <strong>one run</strong>
+                            </div>
+                            <div class="rail-row">
+                                <span>Limit</span>
+                                <strong>in-memory fs</strong>
+                            </div>
+                            <p class="rail-label spaced">Steps</p>
+                            <p class="rail-speed" id="demo-speed">-</p>
+                            <button class="rail-reset" id="demo-reset" type="button">
+                                Reset demo
+                            </button>
+                        </aside>
+                    </div>
+                    <div class="demo-controls">
+                        <p class="status" id="demo-status" role="status" aria-live="polite">
+                            Idle. Nothing loaded.
+                        </p>
+                        <progress id="demo-progress" max="100" value="0" aria-label="Progress" hidden></progress>
+                        <form class="demo-form" id="demo-form">
+                            <div class="demo-field">
+                                <label for="demo-input">Cache key</label>
+                                <input id="demo-input" name="input" type="text" value="users/1" maxlength="80" autocomplete="off" placeholder="users/1" aria-describedby="demo-input-hint">
+                            </div>
+                            <button class="button ink" id="demo-send" type="submit">Run demo</button>
+                            <button class="button ghost" id="demo-stop" type="button" hidden>Stop</button>
+                        </form>
+                    </div>
+                </div>
+                <p class="fine" id="demo-input-hint">The cache key also becomes the sandbox file path. Use letters, digits, _ and - separated by / for subfolders.</p>
+                <p class="warn">
+                    <strong>First run downloads one 6.4 KB script from ../dist/node/degreesign.node.min.js.</strong>
+                    Nothing loads when the page opens, and the demo never accesses
+                    your real filesystem. Gzip helpers are not available in the
+                    demo because browsers do not provide synchronous zlib.
+                </p>
+            </div>
+        </section>
+
+        <section class="section band" id="capabilities">
+            <div class="shell">
+                <div class="section-head reveal">
+                    <p class="eyebrow">Capabilities</p>
+                    <h2>Seventeen exports, one consistent API.</h2>
+                    <p class="lead">
+                        Synchronous, typed and dependency-free: each capability maps
+                        directly to public exports from @degreesign/cache.
+                    </p>
+                </div>
+                <div class="cards">
+                    <article class="card reveal">
+                        <div class="icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"></path>
+                                <path d="m9 12 2 2 4-4"></path>
+                            </svg>
+                        </div>
+                        <h3>Atomic file replacement</h3>
+                        <p>wrtA writes a same-directory temp file, preserves the existing mode, then renames over the target.</p>
+                        <div class="tags">
+                            <span>wrtA</span>
+                            <span>rename</span>
+                            <span>mode</span>
+                        </div>
+                    </article>
+                    <article class="card reveal">
+                        <div class="icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="4" y="4" width="16" height="16" rx="4"></rect>
+                                <rect x="9" y="9" width="6" height="6" rx="1"></rect>
+                            </svg>
+                        </div>
+                        <h3>JSON read and write helpers</h3>
+                        <p>wrtJ serializes and writes JSON atomically by default. redJ&lt;T&gt; parses it back with the requested type.</p>
+                        <div class="tags">
+                            <span>wrtJ</span>
+                            <span>redJ</span>
+                            <span>cacheConfig</span>
+                        </div>
+                    </article>
+                    <article class="card reveal">
+                        <div class="icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 3v11m0 0 4-4m-4 4-4-4"></path>
+                                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+                            </svg>
+                        </div>
+                        <h3>Gzip-compressed JSON</h3>
+                        <p>wrtJCompressed gzips JSON before writing. redJCompressed&lt;T&gt; decompresses and parses it on read.</p>
+                        <div class="tags">
+                            <span>wrtJCompressed</span>
+                            <span>redJCompressed</span>
+                            <span>node:zlib</span>
+                        </div>
+                    </article>
+                    <article class="card reveal">
+                        <div class="icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                                <path d="M3 9h18M7 6.5h.01M10 6.5h.01"></path>
+                            </svg>
+                        </div>
+                        <h3>Disk-backed in-memory cache</h3>
+                        <p>saveCache keeps values in memory and writes &lt;cacheDir&gt;/&lt;key&gt;.json. readCache&lt;T&gt; reads memory first and reloads cold keys from disk.</p>
+                        <div class="tags">
+                            <span>saveCache</span>
+                            <span>readCache</span>
+                            <span>setCacheDir</span>
+                        </div>
+                    </article>
+                    <article class="card reveal">
+                        <div class="icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 7h8M16 7h4M4 17h4M12 17h8"></path>
+                                <circle cx="14" cy="7" r="2"></circle>
+                                <circle cx="10" cy="17" r="2"></circle>
+                            </svg>
+                        </div>
+                        <h3>Folder and file utilities</h3>
+                        <p>safeFolder creates missing parent folders. delFolder refuses root, the current working directory and ancestors. delFile and fileStats cover the rest.</p>
+                        <div class="tags">
+                            <span>safeFolder</span>
+                            <span>delFolder</span>
+                            <span>fileStats</span>
+                        </div>
+                    </article>
+                    <article class="card reveal">
+                        <div class="icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 3v11m0 0 4-4m-4 4-4-4"></path>
+                                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+                            </svg>
+                        </div>
+                        <h3>UTF-8 text files</h3>
+                        <p>wrt writes a string directly to disk. red reads it back, with disableLog available for expected misses.</p>
+                        <div class="tags">
+                            <span>wrt</span>
+                            <span>red</span>
+                            <span>utf8</span>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="flow">
+            <div class="shell">
+                <div class="section-head reveal">
+                    <p class="eyebrow">First run</p>
+                    <h2>From install to a warm cache in three steps.</h2>
+                    <p class="lead">
+                        No configuration file, client or build step is required. The
+                        first write creates the file; later reads can be served from
+                        memory.
+                    </p>
+                </div>
+                <div class="steps">
+                    <article class="step reveal">
+                        <span>01</span>
+                        <h3>Install</h3>
+                        <p>One package, 0 runtime dependencies, 6.4 KB Node bundle.</p>
+                    </article>
+                    <article class="step reveal">
+                        <span>02</span>
+                        <h3>Write the file</h3>
+                        <p>Call safeFolder for the parent directory, then wrtJ(file, data). It writes a temporary file and renames it into place.</p>
+                    </article>
+                    <article class="step reveal">
+                        <span>03</span>
+                        <h3>Read from cache</h3>
+                        <p>saveCache and readCache keep values in memory. A cold readCache reads the JSON once, then serves memory.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="specs">
+            <div class="shell">
+                <div class="section-head reveal">
+                    <p class="eyebrow">Specifications</p>
+                    <h2>Atomic by default, direct when speed matters.</h2>
+                    <p class="lead">
+                        Atomic replacement protects against partial files. Direct
+                        writes are faster for hot, rebuildable data. Atomic is the
+                        default.
+                    </p>
+                </div>
+                <div class="spec-grid">
+                    <article class="card spec-card reveal">
+                        <div class="spec-top">
+                            <h3>Atomic writes</h3>
+                            <span class="badge soft">default</span>
+                        </div>
+                        <p>wrtA &mdash; and wrtJ / wrtJCompressed by default &mdash; writes a same-directory temp file, preserves the existing file mode, then renames over the target.</p>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Export</th>
+                                        <th scope="col">Writes via</th>
+                                        <th scope="col">Mode handling</th>
+                                        <th scope="col">Best for</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code>wrtA</code></td>
+                                        <td data-label="Writes via">temp + rename</td>
+                                        <td data-label="Mode handling">preserves existing mode</td>
+                                        <td data-label="Best for">safe replacement</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>wrtJ</code></td>
+                                        <td data-label="Writes via">wrtA by default</td>
+                                        <td data-label="Mode handling">preserves existing mode</td>
+                                        <td data-label="Best for">JSON snapshots</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>wrtJCompressed</code></td>
+                                        <td data-label="Writes via">wrtA by default</td>
+                                        <td data-label="Mode handling">preserves existing mode</td>
+                                        <td data-label="Best for">gzip archives</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="fine">
+                            Costs a stat, a temp write, a chmod when the target
+                            exists, and a rename. On failure the temp file is
+                            removed and the call returns false.
+                        </p>
+                    </article>
+                    <article class="card spec-card reveal">
+                        <div class="spec-top">
+                            <h3>Direct writes</h3>
+                            <span class="badge">fallback</span>
+                        </div>
+                        <p>wrt writes straight to the target. Set cacheConfig({ writeAtomic: false }) to switch wrtJ and wrtJCompressed to direct writes.</p>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Export</th>
+                                        <th scope="col">Writes via</th>
+                                        <th scope="col">Input</th>
+                                        <th scope="col">Best for</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code>wrt</code></td>
+                                        <td data-label="Writes via">direct write</td>
+                                        <td data-label="Input">string only</td>
+                                        <td data-label="Best for">hot plain text</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>wrtJ</code></td>
+                                        <td data-label="Writes via">after config toggle</td>
+                                        <td data-label="Input">non-empty JSON value</td>
+                                        <td data-label="Best for">small JSON</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>wrtJCompressed</code></td>
+                                        <td data-label="Writes via">after config toggle</td>
+                                        <td data-label="Input">non-empty JSON value</td>
+                                        <td data-label="Best for">compressed payloads</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="fine">
+                            Overwrites in place. A crash can leave a truncated
+                            file &mdash; use atomic writes for anything you cannot
+                            rebuild.
+                        </p>
+                    </article>
+                </div>
+                <div class="straight reveal">
+                    <h3>Limitations.</h3>
+                    <p>
+                        Use this package when the cache lives on one machine and
+                        synchronous access is acceptable. It is not a distributed
+                        cache: the live cache is process-local, there is no file
+                        locking, and two processes writing the same key can overwrite
+                        each other. For multi-writer workloads, use Redis or a
+                        database, and keep large blocking writes off latency-sensitive
+                        paths. Atomic replacement is slowest for small files:
+                        3.19&times; native at 100 B, falling to 1.07&times; at 1 MB.
+                    </p>
+                </div>
+                <details class="specs reveal">
+                    <summary>Technical details</summary>
+                    <div class="limits">
+                        <div class="limit-card">
+                            <h3>Limits and budget</h3>
+                            <ul>
+                                <li><span>Runtime</span><strong>Node.js 18+</strong></li>
+                                <li><span>Runtime dependencies</span><strong>0</strong></li>
+                                <li><span>Public exports</span><strong>17</strong></li>
+                                <li><span>Minified Node bundle</span><strong>6.4 KB</strong></li>
+                                <li><span>Default write mode</span><strong>atomic (temp + rename)</strong></li>
+                                <li><span>Cache scope</span><strong>process memory + local disk</strong></li>
+                                <li><span>Return contract</span><strong>writes: boolean &middot; reads: data | undefined</strong></li>
+                                <li><span>Failure behaviour</span><strong>logged, never thrown</strong></li>
+                            </ul>
+                        </div>
+                        <div class="limit-card">
+                            <h3>Transport and concurrency</h3>
+                            <ul>
+                                <li><span>Network requests</span><strong>none</strong></li>
+                                <li><span>File operations</span><strong>synchronous node:fs</strong></li>
+                                <li><span>Compression</span><strong>gzipSync / gunzipSync</strong></li>
+                                <li><span>Cross-process locking</span><strong>none</strong></li>
+                                <li><span>Temp cleanup</span><strong>on failed atomic write</strong></li>
+                                <li><span>Browser support</span><strong>Node.js only</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <section class="section band" id="comparison">
+            <div class="shell">
+                <div class="section-head reveal">
+                    <p class="eyebrow">Benchmark</p>
+                    <h2>Measured write-path comparison.</h2>
+                    <p class="lead">
+                        Measured on Node.js 24.8.0 with repeated writes to the same
+                        path in a temporary directory, median of 5 trials per size.
+                        Native fs.writeFileSync vs direct wrt vs atomic wrtA; lower
+                        is faster.
+                    </p>
+                </div>
+                <div class="vs-stats">
+                    <article class="vs-stat reveal">
+                        <span>100 B &middot; wrtA vs native</span>
+                        <p class="vs-value"><strong>3.19&times;</strong><del>0.0528 ms vs 0.0165 ms</del></p>
+                        <p>Small files incur the highest relative cost: temp write, stat and rename dominate.</p>
+                    </article>
+                    <article class="vs-stat reveal">
+                        <span>100 KB &middot; wrt vs native</span>
+                        <p class="vs-value"><strong>1.13&times;</strong><del>0.1017 ms vs 0.0899 ms</del></p>
+                        <p>Direct wrt is close to native; the wrapper adds a boolean check and error logging.</p>
+                    </article>
+                    <article class="vs-stat reveal">
+                        <span>1 MB &middot; wrtA vs native</span>
+                        <p class="vs-value"><strong>1.07&times;</strong><del>1.0527 ms vs 0.9865 ms</del></p>
+                        <p>Payload write time dominates, so atomic overhead is small.</p>
+                    </article>
+                </div>
+                <div class="vs-panel reveal">
+                    <div class="table-wrap">
+                        <table class="vs-table">
+                            <caption>Milliseconds per write (lower is faster)</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Payload</th>
+                                    <th scope="col">native fs.writeFileSync</th>
+                                    <th scope="col">wrt</th>
+                                    <th scope="col">wrtA</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>100 B</td>
+                                    <td data-label="native">0.0165</td>
+                                    <td data-label="wrt">0.0163</td>
+                                    <td data-label="wrtA">0.0528</td>
+                                </tr>
+                                <tr>
+                                    <td>1 KB</td>
+                                    <td data-label="native">0.0164</td>
+                                    <td data-label="wrt">0.0165</td>
+                                    <td data-label="wrtA">0.0518</td>
+                                </tr>
+                                <tr>
+                                    <td>10 KB</td>
+                                    <td data-label="native">0.0250</td>
+                                    <td data-label="wrt">0.0250</td>
+                                    <td data-label="wrtA">0.0605</td>
+                                </tr>
+                                <tr>
+                                    <td>100 KB</td>
+                                    <td data-label="native">0.0899</td>
+                                    <td data-label="wrt">0.1017</td>
+                                    <td data-label="wrtA">0.1298</td>
+                                </tr>
+                                <tr>
+                                    <td>1 MB</td>
+                                    <td data-label="native">0.9865</td>
+                                    <td data-label="wrt">0.9867</td>
+                                    <td data-label="wrtA">1.0527</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="fine">
+                        Iterations per trial: 5,000 (100 B, 1 KB), 3,000 (10 KB),
+                        1,000 (100 KB), 200 (1 MB). Disk, filesystem and OS change
+                        these numbers; rerun the benchmark on your hardware before
+                        tuning.
+                    </p>
+                </div>
+                <p class="warn reveal">
+                    <strong>Recommendation.</strong>
+                    Use atomic writes for files that must survive a crash or a
+                    concurrent reader: the measured cost is 3.19&times; at 100 B and
+                    1.07&times; at 1 MB. Use wrt or cacheConfig({ writeAtomic: false })
+                    only when the target is rebuildable and writes are hot.
+                </p>
+            </div>
+        </section>
+
+        <section class="section" id="architecture">
+            <div class="shell arch-grid">
+                <div class="arch-copy reveal">
+                    <p class="eyebrow">Architecture</p>
+                    <h2>Full source map.</h2>
+                    <p class="lead">
+                        Every file and function on one offline page: public entry,
+                        live cache, storage modules, shared support and build.
+                    </p>
+                    <ul class="arch-points">
+                        <li><span>01</span> Host boundary and 17 flat exports</li>
+                        <li><span>02</span> Live cache and cache directory</li>
+                        <li><span>03</span> File and JSON store with atomic writes</li>
+                        <li><span>04</span> Compressed store, folders and shared support</li>
+                        <li><span>05</span> Build and Node.js 18 boundary</li>
+                    </ul>
+                    <a class="button primary arch-button" href="architecture.html" target="_blank" rel="noreferrer">
+                        Open the full architecture
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                    <p class="arch-note">
+                        Opens in a new tab. One self-contained HTML file.
+                        <a href="https://github.com/DegreeSign/ds_cache" target="_blank" rel="noreferrer">Browse the source</a>.
+                    </p>
+                </div>
+                <a class="arch-preview reveal" href="architecture.html" target="_blank" rel="noreferrer" aria-label="Open the full architecture in a new tab">
+                    <div class="arch-top">
+                        <span class="arch-dot" aria-hidden="true"></span>
+                        <span>code structure</span>
+                        <span>full map</span>
+                    </div>
+                    <div class="arch-bands">
+                        <div class="arch-band">
+                            <span>Host boundary</span>
+                            <small>the Node.js app owns every path and payload</small>
+                        </div>
+                        <div class="arch-band">
+                            <span>Public entry</span>
+                            <small>one flat set of exports</small>
+                        </div>
+                        <div class="arch-band">
+                            <span>Live cache</span>
+                            <small>memory in front, JSON on disk</small>
+                        </div>
+                        <div class="arch-band">
+                            <span>File and JSON store</span>
+                            <small>UTF-8 and JSON reads and writes</small>
+                        </div>
+                        <div class="arch-band">
+                            <span>Compressed store</span>
+                            <small>gzip around the JSON store</small>
+                        </div>
+                        <div class="arch-band">
+                            <span>Folders and files</span>
+                            <small>guarded create, delete and stat</small>
+                        </div>
+                        <div class="arch-band">
+                            <span>Shared support</span>
+                            <small>serialisation and timestamped logging</small>
+                        </div>
+                        <div class="arch-band">
+                            <span>Build</span>
+                            <small>webpack bundles the Node target</small>
+                        </div>
+                    </div>
+                    <div class="arch-foot">
+                        <span>Open full architecture</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </div>
+                </a>
+            </div>
+        </section>
+
+        <section class="section" id="install">
+            <div class="shell install-grid">
+                <div class="reveal">
+                    <p class="eyebrow">Install</p>
+                    <h2>One install. No setup.</h2>
+                    <p class="lead">
+                        Install one package, import from the package root and pass
+                        absolute paths. Node.js 18+, zero runtime dependencies.
+                    </p>
+                    <div class="cmd">
+                        <code>npm install @degreesign/cache</code>
+                        <button type="button" id="copy-install" data-copy="npm install @degreesign/cache">
+                            Copy
+                        </button>
+                    </div>
+                    <p class="fine">
+                        The first call runs synchronously and returns true or false.
+                        No initialization step is required.
+                    </p>
+                    <div class="tags">
+                        <span>Node.js 18+</span>
+                        <span>CommonJS</span>
+                        <span>TypeScript types</span>
+                        <span>zero dependencies</span>
+                    </div>
+                </div>
+                <pre class="code reveal"><code><span class="tok-key">import</span> {
+    <span class="tok-var">safeFolder</span>, <span class="tok-var">wrtJ</span>, <span class="tok-var">redJ</span>,
+    <span class="tok-var">saveCache</span>, <span class="tok-var">readCache</span>,
+} <span class="tok-key">from</span> <span class="tok-str">"@degreesign/cache"</span>;
+
+<span class="tok-fn">safeFolder</span>(<span class="tok-str">"/var/app/data"</span>);
+<span class="tok-key">const</span> file = <span class="tok-str">"/var/app/data/user.json"</span>;
+
+<span class="tok-fn">wrtJ</span>(file, { id: <span class="tok-str">1</span>, name: <span class="tok-str">"Ada"</span> });
+<span class="tok-key">const</span> user = <span class="tok-fn">redJ</span>&lt;{ id: <span class="tok-key">number</span>; name: <span class="tok-key">string</span> }&gt;(file);
+
+<span class="tok-fn">saveCache</span>(<span class="tok-str">"users/1"</span>, user);
+<span class="tok-key">const</span> cached = <span class="tok-fn">readCache</span>&lt;{ id: <span class="tok-key">number</span>; name: <span class="tok-key">string</span> }&gt;(<span class="tok-str">"users/1"</span>);</code></pre>
+            </div>
+        </section>
+
+        <section class="section band" id="faq">
+            <div class="shell">
+                <div class="section-head reveal">
+                    <p class="eyebrow">FAQ</p>
+                    <h2>Frequently asked questions.</h2>
+                    <p class="lead">
+                        Short answers to details not covered above.
+                    </p>
+                </div>
+                <div class="faq-grid">
+                    <article class="faq-item reveal">
+                        <h3>What does @degreesign/cache do?</h3>
+                        <p>It reads and writes text, JSON and gzipped JSON on local disk, manages files and folders, and keeps a disk-backed in-memory cache. All 17 exports are synchronous: write, delete and folder helpers return a boolean, reads return the data or undefined, and failures are logged instead of thrown.</p>
+                    </article>
+                    <article class="faq-item reveal">
+                        <h3>Does it need a server or a database?</h3>
+                        <p>No. It stores everything on local disk through Node.js file system calls. There is no server, daemon or database to run &mdash; the trade-off is that the live cache is process-local and has no cross-process invalidation.</p>
+                    </article>
+                    <article class="faq-item reveal">
+                        <h3>Which Node.js versions are supported?</h3>
+                        <p>Node.js 18 or newer. It uses node:fs, node:path and node:zlib and ships a single minified CommonJS bundle for Node.js; it does not run in a browser without a file system shim.</p>
+                    </article>
+                    <article class="faq-item reveal">
+                        <h3>How large is the package?</h3>
+                        <p>6.4 KB minified Node bundle, zero runtime dependencies, one install with no native add-ons.</p>
+                    </article>
+                    <article class="faq-item reveal">
+                        <h3>How do atomic writes work?</h3>
+                        <p>wrtA writes to a temp file in the same directory, preserves the existing file mode, then renames the temp file over the target. wrtJ and wrtJCompressed use wrtA by default; cacheConfig({ writeAtomic: false }) switches them to direct writes.</p>
+                    </article>
+                    <article class="faq-item reveal">
+                        <h3>What happens when a file operation fails?</h3>
+                        <p>Nothing throws. Functions log a timestamped error and return false or undefined. red, redJ and redJCompressed accept disableLog to silence read errors, and failed atomic writes remove their temp file.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section cta" id="start">
+            <div class="shell cta-inner reveal">
+                <p class="eyebrow">Get started</p>
+                <h2>One local API, seventeen exports.</h2>
+                <p class="lead">
+                    UTF-8, JSON and gzipped JSON on disk, atomic replacement, and a
+                    disk-backed in-memory cache. Zero runtime dependencies. Node.js 18+.
+                </p>
+                <div class="actions">
+                    <a class="button primary" href="#install">Get the install command</a>
+                    <a class="button ghost" href="#demo">Try the demo</a>
+                </div>
+                <p class="fine">
+                    MIT License &middot; Node.js 18+ &middot; 0 runtime dependencies &middot; 6.4 KB minified Node bundle
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="shell footer-inner">
+            <div>
+                <a class="brand" href="#top">@degreesign/cache</a>
+                <p>Synchronous, zero-dependency text, JSON and gzip I/O with atomic writes and a disk-backed live cache for Node.js.</p>
+            </div>
+            <div class="footer-links">
+                <a href="#demo">Demo</a>
+                <a href="#faq">FAQ</a>
+                <a href="architecture.html" target="_blank" rel="noreferrer">Architecture</a>
+                <a href="https://github.com/DegreeSign/ds_cache" target="_blank" rel="noreferrer">GitHub</a>
+                <a href="https://www.npmjs.com/package/@degreesign/cache" target="_blank" rel="noreferrer">npm</a>
+                <a href="https://github.com/DegreeSign/ds_cache/blob/main/LICENSE" target="_blank" rel="noreferrer">License</a>
+            </div>
+        </div>
+        <div class="shell footer-base">
+            <span>Node.js 18+ &middot; MIT License</span>
+            <span>0 runtime dependencies &middot; 6.4 KB minified Node bundle</span>
+        </div>
+    </footer>
+
+    <nav class="floating-menu" aria-label="Primary">
+        <div class="floating-track">
+            <a class="float-button is-selected" href="#top" data-target="#top" aria-current="page">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m4 11 8-7 8 7"></path>
+                    <path d="M6 10v9h12v-9"></path>
+                </svg>
+                <span class="float-label">Overview</span>
+            </a>
+            <a class="float-button" href="#demo" data-target="#demo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                    <path d="m7 9 3 3-3 3M13 15h4"></path>
+                </svg>
+                <span class="float-label">Demo</span>
+            </a>
+            <a class="float-button" href="#capabilities" data-target="#capabilities">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                    <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                    <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                    <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                </svg>
+                <span class="float-label">Capabilities</span>
+            </a>
+            <a class="float-button" href="#specs" data-target="#specs">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 7h8M16 7h4M4 17h4M12 17h8"></path>
+                    <circle cx="14" cy="7" r="2"></circle>
+                    <circle cx="10" cy="17" r="2"></circle>
+                </svg>
+                <span class="float-label">Specs</span>
+            </a>
+            <a class="float-button" href="#comparison" data-target="#comparison">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path>
+                </svg>
+                <span class="float-label">Benchmark</span>
+            </a>
+            <a class="float-button" href="#architecture" data-target="#architecture">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="7" height="6" rx="1"></rect>
+                    <rect x="14" y="4" width="7" height="6" rx="1"></rect>
+                    <rect x="8.5" y="15" width="7" height="6" rx="1"></rect>
+                    <path d="M6.5 10v2h11v-2M12 12v3"></path>
+                </svg>
+                <span class="float-label">Architecture</span>
+            </a>
+            <a class="float-button" href="#install" data-target="#install">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v11m0 0 4-4m-4 4-4-4"></path>
+                    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+                </svg>
+                <span class="float-label">Install</span>
+            </a>
+        </div>
+    </nav>
+
+    <script defer src="./showcase.js"></script>
+</body>
+</html>

@@ -23,6 +23,7 @@
   - [pnpm](#pnpm)
   - [CDN](#cdn)
 - [Quick Start](#quick-start)
+- [Demo](#demo)
 - [API Reference](#api-reference)
   - [File Writes](#file-writes)
   - [File Reads](#file-reads)
@@ -83,15 +84,15 @@ Load the published bundle directly from a CDN (Node.js/Deno runtime — the SDK 
 <script type="module">
   import {
     wrtJ, redJ, saveCache, readCache
-  } from 'https://esm.sh/@degreesign/cache@1.1.0';
+  } from 'https://esm.sh/@degreesign/cache@1.1.1';
 </script>
 ```
 
 Or resolve a version-pinned file URL with unpkg / jsDelivr:
 
 ```text
-https://unpkg.com/@degreesign/cache@1.1.0/dist/node/degreesign.node.min.js
-https://cdn.jsdelivr.net/npm/@degreesign/cache@1.1.0/dist/node/degreesign.node.min.js
+https://unpkg.com/@degreesign/cache@1.1.1/dist/node/degreesign.node.min.js
+https://cdn.jsdelivr.net/npm/@degreesign/cache@1.1.1/dist/node/degreesign.node.min.js
 ```
 
 ## Quick Start
@@ -167,6 +168,10 @@ readCache<{ id: number; name: string }>('users/1'); // { id: 1, name: 'Ada' } | 
 ```
 
 > Tip: `wrt` / `red` and their JSON variants expect an **absolute path**. Use `safeFolder` (or `setCacheDir`) first to guarantee the directory exists.
+
+## Demo
+
+Open the [interactive showcase](https://degreesign.github.io/ds_cache/) to run the public API in a sandboxed browser demo and see the measured write-path comparison.
 
 ## API Reference
 
